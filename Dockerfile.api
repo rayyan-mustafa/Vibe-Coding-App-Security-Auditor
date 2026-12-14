@@ -9,7 +9,6 @@ COPY api ./api
 COPY sensors ./sensors
 COPY demo_target ./demo_target
 COPY rules ./rules
-COPY fuzz ./fuzz
 COPY models ./models
 
 RUN pip install --no-cache-dir -e .
