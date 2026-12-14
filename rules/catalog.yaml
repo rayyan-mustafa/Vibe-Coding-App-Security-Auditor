@@ -1,0 +1,367 @@
+# Rule catalog: finding rule_id -> ASVS 4.0.3 requirement, CWE, defaults, fix. Loaded by engine/catalog.py.
+#
+# VERIFICATION (13 Dec 2026)
+#  * Every `asvs` id was checked against the OFFICIAL OWASP ASVS 4.0.3 CSV (raw.githubusercontent.com/OWASP/ASVS,
+#    tag v4.0.3); the referenced rows are vendored in rules/asvs_4.0.3_subset.json (scripts/vendor_asvs.py) and
+#    tests/test_catalog.py re-checks them offline.
+#  * ASVS 4.0.3 has NO LLM-specific, cloud/IAM or Supabase-specific requirements. Rules with no honest ASVS
+#    match carry `asvs: null` and a `notes` explanation instead of a stretched mapping.
+#  * The `cwe` on a rule is the WEAKNESS the finding demonstrates. ASVS maps its own CWE to each requirement and
+#    the two sometimes differ (e.g. V4.1.1 -> CWE-602 in ASVS). Wherever they differ, `notes` says why.
+#  * `cwe_registry.verified`: mitre-web = id and name confirmed on cwe.mitre.org on 13 Dec 2026;
+#    asvs-csv = id appears in the official ASVS 4.0.3 CWE mapping (name from general knowledge);
+#    knowledge = NOT re-fetched this session: re-verify before publishing.
+#
+# default_severity: 1 low, 2 medium, 3 high, 4 critical (rule default; the decision tree gives severity_pred).
+# exploit_complexity: 1 trivial .. 5 hard. fix_id values must exist in engine/catalog.py KNOWN_FIX_IDS (spec section 7).
+# template_fix: a deterministic PR template exists/is planned for MUST/SHOULD tier (feeds `has_template_fix`).
+
+version: 1
+asvs_version: "4.0.3"
+
+cwe_registry:
+  CWE-79:   {name: "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')", verified: asvs-csv}
+  CWE-89:   {name: "Improper Neutralization of Special Elements used in an SQL Command ('SQL Injection')", verified: asvs-csv}
+  CWE-116:  {name: "Improper Encoding or Escaping of Output", verified: asvs-csv}
+  CWE-200:  {name: "Exposure of Sensitive Information to an Unauthorized Actor", verified: knowledge}
+  CWE-269:  {name: "Improper Privilege Management", verified: knowledge}
+  CWE-284:  {name: "Improper Access Control", verified: knowledge}
+  CWE-306:  {name: "Missing Authentication for Critical Function", verified: knowledge}
+  CWE-307:  {name: "Improper Restriction of Excessive Authentication Attempts", verified: asvs-csv}
+  CWE-523:  {name: "Unprotected Transport of Credentials", verified: asvs-csv}
+  CWE-693:  {name: "Protection Mechanism Failure", verified: knowledge}
+  CWE-732:  {name: "Incorrect Permission Assignment for Critical Resource", verified: mitre-web}
+  CWE-770:  {name: "Allocation of Resources Without Limits or Throttling", verified: asvs-csv}
+  CWE-798:  {name: "Use of Hard-coded Credentials", verified: asvs-csv}
+  CWE-862:  {name: "Missing Authorization", verified: knowledge}
+  CWE-942:  {name: "Permissive Cross-domain Security Policy with Untrusted Domains", verified: mitre-web}
+  CWE-1021: {name: "Improper Restriction of Rendered UI Layers or Frames", verified: asvs-csv}
+  CWE-1395: {name: "Dependency on Vulnerable Third-Party Component", verified: mitre-web}
+  CWE-1427: {name: "Improper Neutralization of Input Used for LLM Prompting", verified: mitre-web}
+
+rules:
+  # ---- S3 Supabase RLS probe -------------------------------------------------------------
+  RLS-001:
+    title: Table readable by the anon role
+    sensor: S3
+    asset_type: db_table
+    cwe: CWE-862
+    asvs: V4.1.1
+    default_severity: 3
+    exploit_complexity: 1
+    fix_id: F-RLS-01
+    template_fix: true
+    notes: "ASVS maps V4.1.1 to CWE-602 (client-side enforcement of server-side security); the weakness here is missing authorization (CWE-862), matching the build spec example."
+  RLS-002:
+    title: Row-level security disabled on a public table
+    sensor: S3
+    asset_type: db_table
+    cwe: CWE-862
+    asvs: V4.1.1
+    default_severity: 3
+    exploit_complexity: 1
+    fix_id: F-RLS-01
+    template_fix: true
+    notes: "ASVS maps V4.1.1 to CWE-602; with RLS off the database performs no authorization at all (CWE-862)."
+  RLS-003:
+    title: Table writable by the anon role
+    sensor: S3
+    asset_type: db_table
+    cwe: CWE-862
+    asvs: V4.1.3
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-RLS-01
+    template_fix: true
+    notes: "ASVS maps V4.1.3 (least privilege) to CWE-285; anonymous write access is a missing-authorization weakness (CWE-862)."
+
+  # ---- S2 bundle secrets -----------------------------------------------------------------
+  BUN-001:
+    title: service_role key shipped in the public JavaScript bundle
+    sensor: S2
+    asset_type: secret
+    cwe: CWE-798
+    asvs: V1.6.4
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-ENV-01
+    template_fix: true
+    notes: "ASVS maps V1.6.4 (client-side secrets are insecure) to CWE-320 (a key-management category); the concrete weakness is a hard-coded credential (CWE-798)."
+  BUN-002:
+    title: High-entropy secret in the public JavaScript bundle
+    sensor: S2
+    asset_type: secret
+    cwe: CWE-798
+    asvs: V1.6.4
+    default_severity: 3
+    exploit_complexity: 1
+    fix_id: F-ENV-01
+    template_fix: true
+    notes: "ASVS maps V1.6.4 to CWE-320; the concrete weakness is a hard-coded credential (CWE-798)."
+  BUN-003:
+    title: Supabase anon key present in the public bundle (informational)
+    sensor: S2
+    asset_type: secret
+    cwe: null
+    asvs: null
+    default_severity: 1
+    exploit_complexity: 1
+    fix_id: null
+    template_fix: false
+    notes: "Informational: the anon key is public by design and only matters when tables lack RLS. Recorded so the graph can build the anon-role path; not a weakness by itself, so no CWE/ASVS."
+
+  # ---- S1 repo secrets -------------------------------------------------------------------
+  SEC-001:
+    title: Secret committed in the repository working tree
+    sensor: S1
+    asset_type: secret
+    cwe: CWE-798
+    asvs: V2.10.4
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-SEC-01
+    template_fix: true
+    notes: null
+  SEC-002:
+    title: Secret present in git history only (no longer in the working tree)
+    sensor: S1
+    asset_type: secret
+    cwe: CWE-798
+    asvs: V2.10.4
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-SEC-01
+    template_fix: true
+    notes: "Still exploitable until the secret is rotated; history is never rewritten by this tool."
+  SEC-003:
+    title: Supabase anon key committed in the repository (informational)
+    sensor: S1
+    asset_type: secret
+    cwe: null
+    asvs: null
+    default_severity: 1
+    exploit_complexity: 1
+    fix_id: null
+    template_fix: false
+    notes: "Informational: public by design (see BUN-003); recorded for the anon-role path."
+
+  # ---- S4 static code scan ---------------------------------------------------------------
+  AUTH-001:
+    title: Route handler without an authentication check
+    sensor: S4
+    asset_type: route
+    cwe: CWE-306
+    asvs: V4.1.1
+    default_severity: 3
+    exploit_complexity: 2
+    fix_id: F-AUTH-01
+    template_fix: false
+    notes: "ASVS maps V4.1.1 to CWE-602; the weakness is a missing authentication check on a critical function (CWE-306)."
+  AUTH-002:
+    title: Route without an auth check writes to a database table
+    sensor: S4
+    asset_type: route
+    cwe: CWE-306
+    asvs: V4.1.1
+    default_severity: 4
+    exploit_complexity: 2
+    fix_id: F-AUTH-01
+    template_fix: false
+    notes: "ASVS maps V4.1.1 to CWE-602; unauthenticated write access is missing authentication (CWE-306). The written table goes in evidence.details['table']."
+  CODE-001:
+    title: service_role referenced in client-side code
+    sensor: S4
+    asset_type: bundle
+    cwe: CWE-798
+    asvs: V1.6.4
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-ENV-01
+    template_fix: true
+    notes: "ASVS maps V1.6.4 to CWE-320; the concrete weakness is a hard-coded credential (CWE-798)."
+  XSS-001:
+    title: Unsanitised HTML sink (dangerouslySetInnerHTML)
+    sensor: S4
+    asset_type: route
+    cwe: CWE-79
+    asvs: V5.3.3
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-XSS-01
+    template_fix: false
+    notes: "Prompt-only fix added in M4 (F-XSS-01)."
+  SQLI-001:
+    title: SQL built by string concatenation
+    sensor: S4
+    asset_type: route
+    cwe: CWE-89
+    asvs: V5.3.4
+    default_severity: 3
+    exploit_complexity: 2
+    fix_id: F-SQLI-01
+    template_fix: false
+    notes: "No expert-system rule (R01-R34) consumes this finding yet, so it does not change the verdict; prompt-only fix added in M4 (F-SQLI-01)."
+
+  # ---- S5 headers and CORS ---------------------------------------------------------------
+  HDR-001:
+    title: Content-Security-Policy header missing
+    sensor: S5
+    asset_type: header
+    cwe: CWE-693
+    asvs: V14.4.3
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-HDR-01
+    template_fix: true
+    notes: "ASVS maps V14.4.3 to CWE-1021 (clickjacking class); a missing CSP is a protection-mechanism failure (CWE-693)."
+  HDR-002:
+    title: Strict-Transport-Security header missing
+    sensor: S5
+    asset_type: header
+    cwe: CWE-523
+    asvs: V14.4.5
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-HDR-01
+    template_fix: true
+    notes: null
+  HDR-003:
+    title: Framing not restricted (no frame-ancestors / X-Frame-Options)
+    sensor: S5
+    asset_type: header
+    cwe: CWE-1021
+    asvs: V14.4.7
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-HDR-01
+    template_fix: true
+    notes: null
+  HDR-004:
+    title: X-Content-Type-Options nosniff header missing
+    sensor: S5
+    asset_type: header
+    cwe: CWE-116
+    asvs: V14.4.4
+    default_severity: 1
+    exploit_complexity: 2
+    fix_id: F-HDR-01
+    template_fix: true
+    notes: null
+  CORS-001:
+    title: CORS allows any origin together with credentials
+    sensor: S5
+    asset_type: route
+    cwe: CWE-942
+    asvs: V14.5.3
+    default_severity: 3
+    exploit_complexity: 2
+    fix_id: F-CORS-01
+    template_fix: false
+    notes: "ASVS maps V14.5.3 to CWE-346 (origin validation error); CWE-942 is the specific permissive cross-domain policy weakness MITRE describes for wildcard policies."
+
+  # ---- S6 rate-limit probe ---------------------------------------------------------------
+  RATE-001:
+    title: Login route has no rate limit
+    sensor: S6
+    asset_type: route
+    cwe: CWE-307
+    asvs: V2.2.1
+    default_severity: 2
+    exploit_complexity: 2
+    fix_id: F-RATE-01
+    template_fix: true
+    notes: "Marks a login route via evidence.details['route_kind'] = 'login'. F-RATE-01 PR template is STRETCH tier."
+  RATE-002:
+    title: API route has no rate limit
+    sensor: S6
+    asset_type: route
+    cwe: CWE-770
+    asvs: V11.1.4
+    default_severity: 1
+    exploit_complexity: 2
+    fix_id: F-RATE-01
+    template_fix: true
+    notes: null
+
+  # ---- S7 dependencies -------------------------------------------------------------------
+  DEP-001:
+    title: Reachable dependency with a critical known vulnerability
+    sensor: S7
+    asset_type: dependency
+    cwe: CWE-1395
+    asvs: V14.2.1
+    default_severity: 3
+    exploit_complexity: 3
+    fix_id: F-DEP-01
+    template_fix: false
+    notes: "ASVS maps V14.2.1 to CWE-1026; CWE-1395 is the specific vulnerable-dependency weakness (MITRE marks it a Class, acceptable when no more specific CWE exists)."
+
+  # ---- S8 LLM endpoint (STRETCH) ---------------------------------------------------------
+  LLM-001:
+    title: LLM endpoint is vulnerable to prompt injection
+    sensor: S8
+    asset_type: llm_endpoint
+    cwe: CWE-1427
+    asvs: null
+    default_severity: 3
+    exploit_complexity: 4
+    fix_id: F-LLM-01
+    template_fix: false
+    notes: "ASVS 4.0.3 predates LLM-specific requirements, so there is no honest ASVS mapping."
+  LLM-002:
+    title: LLM endpoint can call tools
+    sensor: S8
+    asset_type: llm_endpoint
+    cwe: null
+    asvs: null
+    default_severity: 2
+    exploit_complexity: 4
+    fix_id: F-LLM-01
+    template_fix: false
+    notes: "A capability, not a weakness by itself (it amplifies LLM-001); no CWE and no ASVS 4.0.3 requirement apply."
+  LLM-003:
+    title: LLM prompt context contains personal data
+    sensor: S8
+    asset_type: llm_endpoint
+    cwe: CWE-200
+    asvs: null
+    default_severity: 2
+    exploit_complexity: 4
+    fix_id: F-LLM-01
+    template_fix: false
+    notes: "No ASVS 4.0.3 requirement covers LLM prompt contents."
+
+  # ---- S9 AWS (STRETCH) ------------------------------------------------------------------
+  AWS-001:
+    title: Public S3 bucket holding sensitive data
+    sensor: S9
+    asset_type: aws_bucket
+    cwe: CWE-732
+    asvs: null
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-AWS-01
+    template_fix: false
+    notes: "ASVS 4.0.3 is application-level and has no cloud storage requirement."
+  AWS-002:
+    title: Security group open to the internet on a database or SSH port
+    sensor: S9
+    asset_type: aws_sg
+    cwe: CWE-284
+    asvs: null
+    default_severity: 4
+    exploit_complexity: 1
+    fix_id: F-AWS-02
+    template_fix: false
+    notes: "ASVS 4.0.3 has no network security group requirement."
+  AWS-003:
+    title: Assumable IAM role with wildcard permissions
+    sensor: S9
+    asset_type: aws_iam_role
+    cwe: CWE-269
+    asvs: null
+    default_severity: 3
+    exploit_complexity: 3
+    fix_id: F-AWS-03
+    template_fix: false
+    notes: "ASVS 4.0.3 has no IAM requirement; prompt-only fix added in M4 (F-AWS-03)."
