@@ -1,0 +1,27 @@
+{
+  "data": "synthetic (scripts/gen_hours.py)",
+  "features": [
+    "asset_type=db_table",
+    "asset_type=route",
+    "asset_type=bundle",
+    "asset_type=secret",
+    "asset_type=header",
+    "asset_type=llm",
+    "asset_type=dependency",
+    "exposure",
+    "data_sensitivity",
+    "auth_required",
+    "exploit_complexity",
+    "evidence_confirmed",
+    "has_template_fix"
+  ],
+  "metrics": {
+    "n_test": 120,
+    "n_train": 480,
+    "r2_test": 0.9482358332133923,
+    "r2_train": 0.9612966673621599
+  },
+  "name": "linreg",
+  "seed": 42,
+  "version": "v1"
+}

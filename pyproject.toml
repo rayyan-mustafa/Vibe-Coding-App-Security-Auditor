@@ -1,0 +1,23 @@
+[project]
+name = "launch-readiness-auditor"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pydantic>=2", "pyyaml", "fastapi", "uvicorn", "httpx", "dnspython"]
+
+[project.optional-dependencies]
+dev = ["pytest", "networkx", "scikit-learn", "ruff", "mypy"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.setuptools]
+packages = ["engine", "engine.core", "api", "sensors"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+check_untyped_defs = true
