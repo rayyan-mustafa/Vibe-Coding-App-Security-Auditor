@@ -13,7 +13,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .ml.common import ASSET_TYPES as ML_ASSET_TYPES
+from .common import ASSET_TYPES as ML_ASSET_TYPES
 
 # ---------------------------------------------------------------- vocab
 
